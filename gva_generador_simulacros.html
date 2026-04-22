@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GVA · Generador de Simulacros</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f0e17;
+  --surface:#1a1a2e;
+  --surface2:#16213e;
+  --accent:#e8c547;
+  --accent2:#ff6b6b;
+  --accent3:#4ecdc4;
+  --text:#fffffe;
+  --dim:#a7a9be;
+  --border:rgba(232,197,71,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{min-height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);}
+
+/* TOPBAR */
+.topbar{height:56px;background:rgba(15,14,23,.97);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:14px;position:sticky;top:0;z-index:100;}
+.tb-logo{font-family:'Playfair Display',serif;font-weight:900;font-size:19px;background:linear-gradient(135deg,var(--accent),#fff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.tb-badge{font-size:10px;letter-spacing:2px;text-transform:uppercase;background:rgba(232,197,71,.12);border:1px solid rgba(232,197,71,.25);color:var(--accent);padding:4px 10px;border-radius:8px;}
+.btn-back-home{margin-left:auto;display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:7px 14px;color:var(--dim);font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;text-decoration:none;transition:border-color .15s,color .15s;}
+.btn-back-home:hover{border-color:var(--accent);color:var(--accent);}
+
+/* MAIN */
+.main{max-width:860px;margin:0 auto;padding:40px 24px 80px;}
+.page-title{font-family:'Playfair Display',serif;font-size:clamp(28px,5vw,40px);font-weight:900;line-height:1.1;background:linear-gradient(135deg,var(--accent) 0%,#fff 65%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px;}
+.page-sub{color:var(--dim);font-size:15px;margin-bottom:36px;}
+
+/* STEPS */
+.steps{display:flex;gap:0;margin-bottom:36px;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.step{flex:1;display:flex;align-items:center;gap:9px;padding:14px 18px;font-size:13px;color:var(--dim);border-right:1px solid var(--border);transition:background .2s;cursor:pointer;}
+.step:last-child{border-right:none;}
+.step.active{background:rgba(232,197,71,.08);color:var(--accent);}
+.step.done{color:var(--accent3);}
+.step-num{width:24px;height:24px;border-radius:50%;border:1px solid currentColor;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:11px;font-weight:700;flex-shrink:0;}
+.step-lbl{display:none;}
+@media(min-width:500px){.step-lbl{display:block;}}
+
+/* PANELS */
+.panel{display:none;}
+.panel.active{display:block;}
+
+/* CARDS/SECTIONS */
+.section-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:20px;}
+.section-title{font-family:'Playfair Display',serif;font-size:17px;font-weight:700;margin-bottom:6px;color:var(--text);}
+.section-sub{font-size:13px;color:var(--dim);margin-bottom:22px;line-height:1.6;}
+
+/* FORM ELEMENTS */
+label{display:block;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:7px;}
+input[type=text],input[type=number],textarea,select{
+  width:100%;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:10px;
+  padding:12px 16px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;
+  outline:none;transition:border-color .2s;resize:vertical;
+}
+input[type=text]:focus,input[type=number]:focus,textarea:focus,select:focus{border-color:var(--accent);background:rgba(232,197,71,.05);}
+input[type=number]{max-width:120px;}
+textarea{min-height:60px;line-height:1.6;}
+select option{background:var(--surface);color:var(--text);}
+
+/* PREGUNTA BUILDER */
+.q-builder{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:22px;margin-bottom:16px;position:relative;}
+.q-builder-header{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.q-num-badge{font-family:'DM Mono',monospace;font-size:11px;font-weight:700;color:var(--accent);background:rgba(232,197,71,.12);border:1px solid rgba(232,197,71,.25);border-radius:8px;padding:4px 12px;letter-spacing:1px;}
+.q-builder-title{font-size:14px;font-weight:600;color:var(--text);}
+.btn-remove-q{margin-left:auto;background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.25);color:var(--accent2);border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:opacity .15s;}
+.btn-remove-q:hover{opacity:.75;}
+.field-group{margin-bottom:14px;}
+.opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+@media(max-width:540px){.opts-grid{grid-template-columns:1fr;}}
+.opt-field{display:flex;align-items:flex-start;gap:8px;}
+.opt-lbl{font-family:'DM Mono',monospace;font-size:13px;font-weight:700;color:var(--accent);background:rgba(232,197,71,.1);border:1px solid rgba(232,197,71,.2);border-radius:7px;width:32px;height:36px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:0;}
+.opt-field input{flex:1;}
+
+/* Correct answer selector */
+.correct-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.correct-row span{font-size:13px;color:var(--dim);}
+.correct-btn{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:6px 14px;color:var(--dim);font-family:'DM Mono',monospace;font-size:13px;font-weight:700;cursor:pointer;transition:all .14s;}
+.correct-btn:hover{background:rgba(78,205,196,.1);border-color:var(--accent3);color:var(--accent3);}
+.correct-btn.selected{background:rgba(78,205,196,.18);border-color:var(--accent3);color:var(--accent3);font-weight:900;}
+
+/* ADD Q BUTTON */
+.btn-add-q{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:rgba(232,197,71,.06);border:1px dashed rgba(232,197,71,.3);border-radius:12px;padding:14px;color:var(--accent);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s;}
+.btn-add-q:hover{background:rgba(232,197,71,.12);border-color:rgba(232,197,71,.6);}
+
+/* PASSAGE */
+.passage-section{margin-top:20px;}
+.passage-q-range{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+.passage-q-range label{margin-bottom:0;}
+.passage-q-range input{max-width:80px;}
+
+/* PREVIEW */
+.preview-card{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:22px;margin-bottom:16px;}
+.preview-q-num{font-family:'DM Mono',monospace;font-size:11px;color:var(--accent);letter-spacing:2px;margin-bottom:8px;text-transform:uppercase;}
+.preview-stem{font-size:14px;line-height:1.7;margin-bottom:12px;color:var(--text);}
+.preview-opts{display:flex;flex-direction:column;gap:6px;}
+.preview-opt{display:flex;align-items:flex-start;gap:10px;font-size:13px;padding:9px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.03);}
+.preview-opt.correct{background:rgba(78,205,196,.1);border-color:rgba(78,205,196,.3);color:var(--accent3);}
+.preview-opt-l{font-family:'DM Mono',monospace;font-weight:700;flex-shrink:0;font-size:12px;}
+
+/* BUTTONS */
+.btn-primary{background:var(--accent);color:#0f0e17;border:none;border-radius:12px;padding:14px 28px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:transform .15s,box-shadow .15s;}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(232,197,71,.36);}
+.btn-secondary{background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:12px;padding:13px 24px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;font-weight:500;cursor:pointer;transition:border-color .15s;}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent);}
+.btn-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:24px;}
+
+/* OUTPUT CODE */
+.code-area{background:#090910;border:1px solid var(--border);border-radius:12px;padding:20px;font-family:'DM Mono',monospace;font-size:12px;color:#b0b0d0;line-height:1.7;overflow-x:auto;white-space:pre-wrap;max-height:300px;overflow-y:auto;}
+.code-area::-webkit-scrollbar{width:4px;height:4px;}
+.code-area::-webkit-scrollbar-thumb{background:rgba(232,197,71,.4);border-radius:2px;}
+
+/* INFO BOX */
+.info-box{background:rgba(78,205,196,.07);border:1px solid rgba(78,205,196,.22);border-radius:10px;padding:14px 18px;font-size:13px;color:var(--accent3);line-height:1.7;margin-bottom:20px;}
+.warn-box{background:rgba(255,107,107,.07);border:1px solid rgba(255,107,107,.22);border-radius:10px;padding:14px 18px;font-size:13px;color:var(--accent2);line-height:1.7;margin-bottom:20px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 22px;font-size:14px;display:flex;gap:9px;align-items:center;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:999;box-shadow:0 8px 32px rgba(0,0,0,.5);}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:translateY(0);}}
+.anim{animation:fadeUp .4s ease both;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="tb-logo">GVA · Oposiciones</div>
+  <div class="tb-badge">Generador de Simulacros</div>
+  <a class="btn-back-home" href="gva_platform_v3.html">← Volver a la plataforma</a>
+</div>
+
+<div class="main">
+  <div class="anim">
+    <div class="page-title">Generador de Simulacros</div>
+    <p class="page-sub">Crea un nuevo simulacro completo y añádelo a tu plataforma GVA en segundos.</p>
+  </div>
+
+  <!-- STEPS -->
+  <div class="steps anim" style="animation-delay:.08s">
+    <div class="step active" id="step-btn-1" onclick="goStep(1)">
+      <div class="step-num">1</div>
+      <div class="step-lbl">Nombre</div>
+    </div>
+    <div class="step" id="step-btn-2" onclick="goStep(2)">
+      <div class="step-num">2</div>
+      <div class="step-lbl">Preguntas</div>
+    </div>
+    <div class="step" id="step-btn-3" onclick="goStep(3)">
+      <div class="step-num">3</div>
+      <div class="step-lbl">Texto de apoyo</div>
+    </div>
+    <div class="step" id="step-btn-4" onclick="goStep(4)">
+      <div class="step-num">4</div>
+      <div class="step-lbl">Vista previa</div>
+    </div>
+    <div class="step" id="step-btn-5" onclick="goStep(5)">
+      <div class="step-num">5</div>
+      <div class="step-lbl">Generar código</div>
+    </div>
+  </div>
+
+  <!-- PANEL 1: NOMBRE -->
+  <div class="panel active anim" id="panel-1" style="animation-delay:.12s">
+    <div class="section-card">
+      <div class="section-title">🏷️ Nombre del simulacro</div>
+      <p class="section-sub">Define el identificador único, el título visible y el tema al que pertenece.</p>
+
+      <div class="field-group">
+        <label for="sim-id">ID del simulacro <small style="color:var(--dim);text-transform:none;letter-spacing:0;">(ej: 1.13, 2.01…)</small></label>
+        <input type="text" id="sim-id" placeholder="Ej: 1.13" maxlength="10">
+      </div>
+      <div class="field-group">
+        <label for="sim-title">Título del simulacro</label>
+        <input type="text" id="sim-title" placeholder="Ej: Ley del Consell III — Régimen sancionador">
+      </div>
+      <div class="field-group">
+        <label for="sim-desc">Descripción breve (aparece en la tarjeta del dashboard)</label>
+        <input type="text" id="sim-desc" placeholder="Ej: 25 preguntas · Arts. 80–90 Ley del Consell">
+      </div>
+      <div class="field-group">
+        <label for="sim-tema">Etiqueta de tema / subtítulo</label>
+        <input type="text" id="sim-tema" placeholder="Ej: Temas 9 y 10 · Parte I">
+      </div>
+      <div class="field-group">
+        <label for="sim-icon">Icono (emoji)</label>
+        <input type="text" id="sim-icon" placeholder="🎯" maxlength="4" style="max-width:100px;">
+      </div>
+      <div class="field-group">
+        <label for="sim-unlock">Fecha de desbloqueo (opcional)</label>
+        <input type="text" id="sim-unlock" placeholder="Ej: 2026-05-01 (dejar vacío = siempre disponible)">
+        <p style="font-size:12px;color:var(--dim);margin-top:6px;">Formato: AAAA-MM-DD. Si se deja vacío, el simulacro estará siempre disponible.</p>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="goStep(2)">Siguiente: Preguntas →</button>
+    </div>
+  </div>
+
+  <!-- PANEL 2: PREGUNTAS -->
+  <div class="panel" id="panel-2">
+    <div class="section-card">
+      <div class="section-title">📝 Preguntas del simulacro</div>
+      <p class="section-sub">Añade todas las preguntas. Cada pregunta tiene 4 opciones (A, B, C, D). Marca cuál es la respuesta correcta para que el sistema se autocorrija.</p>
+      <div class="info-box">💡 Puedes reordenar las preguntas arrastrándolas. El número de pregunta se asigna automáticamente en orden.</div>
+    </div>
+
+    <div id="questions-list"></div>
+
+    <button class="btn-add-q" onclick="addQuestion()">
+      <span style="font-size:20px;">＋</span> Añadir pregunta
+    </button>
+
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="goStep(1)">← Atrás</button>
+      <button class="btn-primary" onclick="goStep(3)">Siguiente: Texto de apoyo →</button>
+    </div>
+  </div>
+
+  <!-- PANEL 3: TEXTO DE APOYO (PASSAGE) -->
+  <div class="panel" id="panel-3">
+    <div class="section-card">
+      <div class="section-title">📖 Texto de apoyo (panel izquierdo)</div>
+      <p class="section-sub">Opcional pero recomendado. Define los bloques de texto que aparecen en el panel izquierdo durante el examen. Puedes agrupar varias preguntas bajo un mismo bloque temático.</p>
+      <div class="info-box">📌 Cada bloque indica el rango de preguntas al que aplica. Puedes usar HTML básico: &lt;strong&gt;, &lt;p&gt;, &lt;br&gt;.</div>
+    </div>
+
+    <div id="passages-list"></div>
+
+    <button class="btn-add-q" onclick="addPassage()">
+      <span style="font-size:20px;">＋</span> Añadir bloque de texto
+    </button>
+
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="goStep(2)">← Atrás</button>
+      <button class="btn-primary" onclick="buildPreview(); goStep(4)">Siguiente: Vista previa →</button>
+    </div>
+  </div>
+
+  <!-- PANEL 4: PREVIEW -->
+  <div class="panel" id="panel-4">
+    <div class="section-card">
+      <div class="section-title">👁️ Vista previa del simulacro</div>
+      <p class="section-sub">Revisa todas las preguntas antes de generar el código. La respuesta correcta aparece resaltada en verde.</p>
+    </div>
+    <div id="preview-container"></div>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="goStep(3)">← Atrás</button>
+      <button class="btn-primary" onclick="generateCode(); goStep(5)">Generar código para la plataforma →</button>
+    </div>
+  </div>
+
+  <!-- PANEL 5: CÓDIGO GENERADO -->
+  <div class="panel" id="panel-5">
+    <div class="section-card">
+      <div class="section-title">⚡ Código generado</div>
+      <p class="section-sub">Copia este bloque de código y pégalo en tu archivo <code style="color:var(--accent);background:rgba(232,197,71,.1);padding:2px 6px;border-radius:5px;">gva_platform_v3.html</code> siguiendo las instrucciones de integración.</p>
+
+      <div class="warn-box">
+        ⚠️ <strong>Instrucciones de integración:</strong><br>
+        <ol style="margin-top:8px;margin-left:18px;line-height:2;">
+          <li>Abre <code style="color:var(--accent);">gva_platform_v3.html</code> con un editor de texto.</li>
+          <li>Busca la última línea de datos de preguntas (justo antes del cierre <code style="color:var(--accent);">&lt;/script&gt;</code> final o antes de <code style="color:var(--accent);">// ─── INICIALIZACIÓN</code>).</li>
+          <li>Pega el <strong>Bloque 1</strong> (datos del simulacro) en esa sección.</li>
+          <li>Pega el <strong>Bloque 2</strong> (tarjeta del dashboard) dentro del <code style="color:var(--accent);">dash-cols</code> en el HTML.</li>
+          <li>Pega el <strong>Bloque 3</strong> (funciones JS) justo antes del cierre <code style="color:var(--accent);">&lt;/script&gt;</code>.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="section-card" style="margin-bottom:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div>
+          <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent);letter-spacing:2px;margin-bottom:4px;">BLOQUE 1</div>
+          <div style="font-size:14px;font-weight:600;">Datos del simulacro (preguntas + passages)</div>
+        </div>
+        <button onclick="copyCode('code-1')" style="background:rgba(232,197,71,.12);border:1px solid rgba(232,197,71,.3);color:var(--accent);border-radius:9px;padding:7px 16px;font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;">Copiar</button>
+      </div>
+      <div class="code-area" id="code-1"></div>
+    </div>
+
+    <div class="section-card" style="margin-bottom:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div>
+          <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent3);letter-spacing:2px;margin-bottom:4px;">BLOQUE 2</div>
+          <div style="font-size:14px;font-weight:600;">Tarjeta del dashboard (HTML)</div>
+        </div>
+        <button onclick="copyCode('code-2')" style="background:rgba(78,205,196,.12);border:1px solid rgba(78,205,196,.3);color:var(--accent3);border-radius:9px;padding:7px 16px;font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;">Copiar</button>
+      </div>
+      <div class="code-area" id="code-2"></div>
+    </div>
+
+    <div class="section-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <div>
+          <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent2);letter-spacing:2px;margin-bottom:4px;">BLOQUE 3</div>
+          <div style="font-size:14px;font-weight:600;">Funciones JavaScript</div>
+        </div>
+        <button onclick="copyCode('code-3')" style="background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.3);color:var(--accent2);border-radius:9px;padding:7px 16px;font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;">Copiar</button>
+      </div>
+      <div class="code-area" id="code-3"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="goStep(4)">← Atrás</button>
+      <button class="btn-primary" onclick="sendToPlatform()">🚀 Añadir a la plataforma</button>
+      <button class="btn-secondary" onclick="downloadAllCode()">⬇️ Descargar .txt</button>
+      <button class="btn-secondary" onclick="resetAll()" style="margin-left:auto;">Nuevo simulacro ↺</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="t-icon"></span><span id="t-txt"></span></div>
+
+<script>
+// ─────────────────────────────────────────────
+//  STATE
+// ─────────────────────────────────────────────
+let qCount = 0;
+let pCount = 0;
+let currentStep = 1;
+
+// ─────────────────────────────────────────────
+//  TOAST
+// ─────────────────────────────────────────────
+function showToast(icon, msg){
+  const t = document.getElementById('toast');
+  document.getElementById('t-icon').textContent = icon;
+  document.getElementById('t-txt').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+// ─────────────────────────────────────────────
+//  STEPS
+// ─────────────────────────────────────────────
+function goStep(n){
+  // Validate step 1 before moving forward
+  if(n > 1 && currentStep === 1){
+    const id = document.getElementById('sim-id').value.trim();
+    const title = document.getElementById('sim-title').value.trim();
+    if(!id || !title){ showToast('⚠️','Rellena el ID y el título del simulacro'); return; }
+  }
+  // Validate step 2 before moving forward
+  if(n > 2 && currentStep === 2){
+    const qs = document.querySelectorAll('.q-builder');
+    if(qs.length === 0){ showToast('⚠️','Añade al menos una pregunta'); return; }
+    let valid = true;
+    qs.forEach((qEl, i) => {
+      const stem = qEl.querySelector('.q-stem-input').value.trim();
+      const correct = qEl.querySelector('.correct-selected').value;
+      if(!stem){ valid = false; showToast('⚠️',`La pregunta ${i+1} no tiene enunciado`); }
+      if(!correct){ valid = false; showToast('⚠️',`Marca la respuesta correcta de la pregunta ${i+1}`); }
+    });
+    if(!valid) return;
+  }
+
+  currentStep = n;
+  document.querySelectorAll('.panel').forEach((p,i)=>{ p.classList.toggle('active', i+1 === n); });
+  document.querySelectorAll('.step').forEach((s,i)=>{
+    s.classList.remove('active','done');
+    if(i+1 === n) s.classList.add('active');
+    if(i+1 < n) s.classList.add('done');
+  });
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ─────────────────────────────────────────────
+//  QUESTIONS
+// ─────────────────────────────────────────────
+function addQuestion(stemVal='', optsVals=['','','',''], correctVal=''){
+  qCount++;
+  const idx = qCount;
+  const list = document.getElementById('questions-list');
+  const div = document.createElement('div');
+  div.className = 'q-builder anim';
+  div.dataset.qid = idx;
+
+  const optsHTML = ['A','B','C','D'].map((l,i) => `
+    <div class="opt-field">
+      <div class="opt-lbl">${l}</div>
+      <input type="text" class="opt-input" data-l="${l}" placeholder="Opción ${l}" value="${escHtml(optsVals[i]||'')}">
+    </div>
+  `).join('');
+
+  div.innerHTML = `
+    <div class="q-builder-header">
+      <div class="q-num-badge">Pregunta ${idx}</div>
+      <div class="q-builder-title">Edita el enunciado y las opciones</div>
+      <button class="btn-remove-q" onclick="removeQuestion(this, ${idx})">✕ Eliminar</button>
+    </div>
+    <div class="field-group">
+      <label>Enunciado de la pregunta</label>
+      <textarea class="q-stem-input" placeholder="Escribe aquí el enunciado de la pregunta…" rows="3">${escHtml(stemVal)}</textarea>
+    </div>
+    <div class="opts-grid">${optsHTML}</div>
+    <div class="field-group">
+      <label>Respuesta correcta</label>
+      <div class="correct-row">
+        <span>Marca la opción correcta:</span>
+        ${['A','B','C','D'].map(l => `<button type="button" class="correct-btn${correctVal===l?' selected':''}" onclick="selectCorrect(this, ${idx})">${l}</button>`).join('')}
+        <input type="hidden" class="correct-selected" value="${correctVal}">
+      </div>
+    </div>
+  `;
+
+  list.appendChild(div);
+  renumberQuestions();
+}
+
+function removeQuestion(btn, id){
+  const el = btn.closest('.q-builder');
+  el.style.opacity = '0';
+  el.style.transform = 'translateY(-8px)';
+  el.style.transition = 'opacity .2s, transform .2s';
+  setTimeout(()=>{ el.remove(); renumberQuestions(); }, 200);
+}
+
+function renumberQuestions(){
+  document.querySelectorAll('.q-builder').forEach((el,i)=>{
+    el.querySelector('.q-num-badge').textContent = `Pregunta ${i+1}`;
+  });
+}
+
+function selectCorrect(btn, id){
+  const row = btn.closest('.correct-row');
+  row.querySelectorAll('.correct-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  row.querySelector('.correct-selected').value = btn.textContent;
+}
+
+function escHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ─────────────────────────────────────────────
+//  PASSAGES
+// ─────────────────────────────────────────────
+function addPassage(fromVal=1, toVal=5, titleVal='', bodyVal=''){
+  pCount++;
+  const list = document.getElementById('passages-list');
+  const div = document.createElement('div');
+  div.className = 'section-card anim';
+  div.dataset.pid = pCount;
+
+  div.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+      <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent3);letter-spacing:2px;">BLOQUE ${pCount}</div>
+      <button class="btn-remove-q" onclick="this.closest('.section-card').remove()">✕ Eliminar bloque</button>
+    </div>
+    <div class="passage-q-range">
+      <label style="margin-bottom:0;">Desde pregunta</label>
+      <input type="number" min="1" value="${fromVal}" class="p-from" style="max-width:80px;">
+      <label style="margin-bottom:0;">hasta pregunta</label>
+      <input type="number" min="1" value="${toVal}" class="p-to" style="max-width:80px;">
+    </div>
+    <div class="field-group">
+      <label>Título del bloque</label>
+      <input type="text" class="p-title" placeholder="Ej: Competencias exclusivas" value="${escHtml(titleVal)}">
+    </div>
+    <div class="field-group">
+      <label>Contenido HTML del bloque (texto de apoyo)</label>
+      <textarea class="p-body" rows="6" placeholder="Ej: &lt;p&gt;&lt;strong&gt;Art. 49:&lt;/strong&gt; Las competencias exclusivas son…&lt;/p&gt;">${escHtml(bodyVal)}</textarea>
+    </div>
+  `;
+  list.appendChild(div);
+}
+
+// ─────────────────────────────────────────────
+//  PREVIEW
+// ─────────────────────────────────────────────
+function buildPreview(){
+  const container = document.getElementById('preview-container');
+  container.innerHTML = '';
+  const qEls = document.querySelectorAll('.q-builder');
+  if(qEls.length === 0){ container.innerHTML = '<div class="warn-box">No hay preguntas para previsualizar.</div>'; return; }
+
+  qEls.forEach((el, i) => {
+    const stem = el.querySelector('.q-stem-input').value.trim();
+    const correct = el.querySelector('.correct-selected').value;
+    const opts = ['A','B','C','D'].map((l,j) => ({l, text: el.querySelector(`.opt-input[data-l="${l}"]`).value.trim()}));
+
+    const optsHTML = opts.map(o => `
+      <div class="preview-opt${o.l===correct?' correct':''}">
+        <span class="preview-opt-l">${o.l}</span>
+        <span>${o.text || '<em style="color:var(--dim)">Sin texto</em>'}</span>
+        ${o.l===correct ? '<span style="margin-left:auto;font-size:11px;font-weight:700;color:var(--accent3);">✓ CORRECTA</span>' : ''}
+      </div>
+    `).join('');
+
+    const card = document.createElement('div');
+    card.className = 'preview-card anim';
+    card.style.animationDelay = (i*0.04)+'s';
+    card.innerHTML = `
+      <div class="preview-q-num">Pregunta ${i+1}</div>
+      <div class="preview-stem">${stem || '<em style="color:var(--dim)">Sin enunciado</em>'}</div>
+      <div class="preview-opts">${optsHTML}</div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+// ─────────────────────────────────────────────
+//  CODE GENERATOR
+// ─────────────────────────────────────────────
+function collectData(){
+  const id = document.getElementById('sim-id').value.trim().replace(/\./g,'_');
+  const rawId = document.getElementById('sim-id').value.trim();
+  const title = document.getElementById('sim-title').value.trim();
+  const desc = document.getElementById('sim-desc').value.trim();
+  const tema = document.getElementById('sim-tema').value.trim();
+  const icon = document.getElementById('sim-icon').value.trim() || '🎯';
+  const unlock = document.getElementById('sim-unlock').value.trim();
+
+  const varName = `QS_CUSTOM_${id.replace(/[^a-zA-Z0-9_]/g,'_')}`;
+  const passVar = `PASSAGE_CUSTOM_${id.replace(/[^a-zA-Z0-9_]/g,'_')}`;
+  const fnName  = id.replace(/[^a-zA-Z0-9_]/g,'_');
+
+  const qEls = document.querySelectorAll('.q-builder');
+  const questions = [];
+  qEls.forEach((el, i) => {
+    const stem = el.querySelector('.q-stem-input').value.trim();
+    const correct = el.querySelector('.correct-selected').value;
+    const opts = ['A','B','C','D'].map(l => el.querySelector(`.opt-input[data-l="${l}"]`).value.trim());
+    questions.push({ q: i+1, stem, opts, correct });
+  });
+
+  const pEls = document.querySelectorAll('.section-card[data-pid]');
+  const passages = [];
+  pEls.forEach(el => {
+    const from = parseInt(el.querySelector('.p-from').value)||1;
+    const to   = parseInt(el.querySelector('.p-to').value)||1;
+    const ptitle = el.querySelector('.p-title').value.trim();
+    const body  = el.querySelector('.p-body').value.trim();
+    passages.push({ from, to, title: ptitle, body });
+  });
+
+  return { id, rawId, title, desc, tema, icon, unlock, varName, passVar, fnName, questions, passages };
+}
+
+function generateCode(){
+  const d = collectData();
+  const total = d.questions.length;
+
+  // ─── BLOCK 1: Data ───
+  let b1 = `// ═══════════════════════════════════════════\n`;
+  b1 += `//  SIMULACRO ${d.rawId} — ${d.title}\n`;
+  b1 += `//  Generado automáticamente · ${new Date().toLocaleDateString('es-ES')}\n`;
+  b1 += `// ═══════════════════════════════════════════\n\n`;
+
+  b1 += `const ${d.varName} = [\n`;
+  d.questions.forEach(q => {
+    const opts = q.opts.map(o => JSON.stringify(o)).join(', ');
+    b1 += `  { q:${q.q}, stem:${JSON.stringify(q.stem)},\n    opts:[${opts}], correct:'${q.correct}' },\n`;
+  });
+  b1 += `];\n\n`;
+
+  if(d.passages.length > 0){
+    b1 += `const ${d.passVar} = [\n`;
+    d.passages.forEach(p => {
+      b1 += `  { from:${p.from}, to:${p.to}, title:${JSON.stringify(p.title)}, body:\`${p.body}\` },\n`;
+    });
+    b1 += `];\n`;
+  }
+
+  // ─── BLOCK 2: Dashboard card HTML ───
+  const unlockLine = d.unlock
+    ? `const _UNLOCK_${d.fnName} = new Date('${d.unlock}T00:00:00'); const _unlocked_${d.fnName} = () => new Date() >= _UNLOCK_${d.fnName};`
+    : `const _unlocked_${d.fnName} = () => true;`;
+
+  let b2 = `<!-- TARJETA DASHBOARD SIMULACRO ${d.rawId} — pegar dentro de .dash-cols -->\n`;
+  b2 += `<div class="card" id="card-sim-${d.fnName}" onclick="startExamCustom_${d.fnName}()" style="opacity:.5;cursor:not-allowed;">\n`;
+  b2 += `  <div class="card-icon">${d.icon}</div>\n`;
+  b2 += `  <div class="card-title">Simulacro ${d.rawId} — ${d.title}</div>\n`;
+  b2 += `  <div class="card-desc">${d.desc || d.total + ' preguntas'}</div>\n`;
+  b2 += `  <span class="card-tag tag-sim" id="tag-sim-${d.fnName}">Cargando…</span>\n`;
+  b2 += `</div>\n`;
+
+  // ─── BLOCK 3: Functions JS ───
+  const passGetFn = d.passages.length > 0
+    ? `function getPassageCustom_${d.fnName}(qNum){ return ${d.passVar}.find(b => qNum >= b.from && qNum <= b.to); }`
+    : `function getPassageCustom_${d.fnName}(qNum){ return null; }`;
+
+  let b3 = `// ─── FUNCIONES SIMULACRO ${d.rawId} ───\n`;
+  b3 += `${unlockLine}\n\n`;
+
+  b3 += `// Inicializar tarjeta del dashboard\n`;
+  b3 += `(function initCard_${d.fnName}(){\n`;
+  b3 += `  // Aseguramos que el DOM esté listo\n`;
+  b3 += `  function _init(){\n`;
+  b3 += `    const card = document.getElementById('card-sim-${d.fnName}');\n`;
+  b3 += `    const tag  = document.getElementById('tag-sim-${d.fnName}');\n`;
+  b3 += `    if(!card) return;\n`;
+  b3 += `    if(_unlocked_${d.fnName}()){\n`;
+  b3 += `      card.style.opacity = '';\n`;
+  b3 += `      card.style.cursor  = '';\n`;
+  b3 += `      tag.className = 'card-tag tag-sim';\n`;
+  b3 += `      tag.textContent = '${total} preguntas disponibles';\n`;
+  b3 += `    } else {\n`;
+  if(d.unlock){
+    b3 += `      const dateStr = _UNLOCK_${d.fnName}.toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});\n`;
+    b3 += `      tag.textContent = 'Disponible el ' + dateStr;\n`;
+  } else {
+    b3 += `      tag.textContent = 'Disponible próximamente';\n`;
+  }
+  b3 += `    }\n`;
+  b3 += `  }\n`;
+  b3 += `  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _init);\n`;
+  b3 += `  else _init();\n`;
+  b3 += `})();\n\n`;
+
+  b3 += `${passGetFn}\n\n`;
+
+  b3 += `function startExamCustom_${d.fnName}(){\n`;
+  b3 += `  if(!_unlocked_${d.fnName}()){\n`;
+  if(d.unlock){
+    b3 += `    const dateStr = _UNLOCK_${d.fnName}.toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});\n`;
+    b3 += `    showToast('🔒','Disponible el ' + dateStr);\n`;
+  } else {
+    b3 += `    showToast('🔒','Simulacro no disponible todavía');\n`;
+  }
+  b3 += `    return;\n`;
+  b3 += `  }\n`;
+  b3 += `  // Estado\n`;
+  b3 += `  window._activeQS_custom = ${d.varName};\n`;
+  b3 += `  window._exam_custom_mode = '${d.fnName}';\n`;
+  b3 += `  window._exam78Mode = false;\n`;
+  b3 += `  window._examCustomMode = true;\n`;
+  b3 += `  answers = {};\n`;
+  b3 += `  curIdx = 0;\n`;
+  b3 += `  document.getElementById('dashboard').style.display = 'none';\n`;
+  b3 += `  document.getElementById('app').style.display = 'flex';\n`;
+  b3 += `  document.getElementById('tb-name').textContent = currentUser || 'Alumno';\n`;
+  b3 += `  const saved = loadSavedCustom_${d.fnName}();\n`;
+  b3 += `  if(saved !== null){ startTime = Date.now() - (saved*1000); showToast('⏱️','Sesión restaurada'); }\n`;
+  b3 += `  else { startTime = Date.now(); }\n`;
+  b3 += `  buildGridCustom_${d.fnName}();\n`;
+  b3 += `  renderCustom_${d.fnName}(0);\n`;
+  b3 += `  autoInt = setInterval(()=>{ saveNowCustom_${d.fnName}(); showToast('💾','Guardado automático'); }, 30000);\n`;
+  b3 += `  document.addEventListener('visibilitychange', ()=>{ if(document.hidden) saveNowCustom_${d.fnName}(); });\n`;
+  b3 += `  window.addEventListener('beforeunload', ()=> saveNowCustom_${d.fnName}());\n`;
+  b3 += `}\n\n`;
+
+  b3 += `function buildGridCustom_${d.fnName}(){\n`;
+  b3 += `  const g = document.getElementById('q-grid');\n`;
+  b3 += `  g.innerHTML = '';\n`;
+  b3 += `  ${d.varName}.forEach((q,i)=>{\n`;
+  b3 += `    const b = document.createElement('button');\n`;
+  b3 += `    b.className = 'qdot';\n`;
+  b3 += `    b.textContent = q.q;\n`;
+  b3 += `    b.id = 'qdc_${d.fnName}_'+q.q;\n`;
+  b3 += `    b.onclick = ()=> goToCustom_${d.fnName}(i);\n`;
+  b3 += `    g.appendChild(b);\n`;
+  b3 += `  });\n`;
+  b3 += `}\n\n`;
+
+  b3 += `function renderCustom_${d.fnName}(idx){\n`;
+  b3 += `  const q = ${d.varName}[idx];\n`;
+  b3 += `  const TOTAL_C = ${d.varName}.length;\n`;
+  b3 += `  const psg = getPassageCustom_${d.fnName}(q.q);\n`;
+  b3 += `  const pb = document.getElementById('psg-body');\n`;
+  b3 += `  const pp = document.querySelector('.psg-title');\n`;
+  b3 += `  if(pp) pp.textContent = '${d.title}';\n`;
+  b3 += `  if(psg){ pb.innerHTML = '<p style=\"margin-bottom:14px;font-size:13px;color:var(--accent3);letter-spacing:1px;text-transform:uppercase;font-family:\\'DM Mono\\',monospace;\">Preguntas '+psg.from+'–'+psg.to+'</p>'+psg.body; }\n`;
+  b3 += `  else { pb.innerHTML = '<p style=\"color:var(--dim);font-size:13px;\">Sin texto de apoyo para esta pregunta.</p>'; }\n`;
+  b3 += `  const qp = document.getElementById('q-panel');\n`;
+  b3 += `  let h = '<div class=\"q-hdr\"><div class=\"q-num-pill\">Pregunta '+q.q+' / '+TOTAL_C+'</div><div class=\"q-part-lbl\"><b>${d.title} · ${d.tema||'Simulacro '+d.rawId}</b></div></div>';\n`;
+  b3 += `  h += '<div class=\"q-instr\">Selecciona la respuesta correcta entre las cuatro opciones.</div>';\n`;
+  b3 += `  h += '<div class=\"q-stem\">'+q.stem+'</div><div class=\"opts\">';\n`;
+  b3 += `  q.opts.forEach((o,i)=>{\n`;
+  b3 += `    const l = String.fromCharCode(65+i);\n`;
+  b3 += `    h += '<button class=\"opt'+(answers[q.q]===l?' sel':'')+'\" onclick=\"pickOptCustom_${d.fnName}('+q.q+',\\''+l+'\\',this)\"><span class=\"opt-l\">'+l+'</span>'+o+'</button>';\n`;
+  b3 += `  });\n`;
+  b3 += `  h += '</div>';\n`;
+  b3 += `  qp.innerHTML = h;\n`;
+  b3 += `  document.getElementById('tb-part').innerHTML = '<b>Pregunta '+q.q+'</b> de '+TOTAL_C;\n`;
+  b3 += `  updateGridCustom_${d.fnName}();\n`;
+  b3 += `  updateProgCustom_${d.fnName}();\n`;
+  b3 += `  document.getElementById('btn-prev').disabled = idx === 0;\n`;
+  b3 += `  const last = idx === ${d.varName}.length - 1;\n`;
+  b3 += `  const bn = document.getElementById('btn-next');\n`;
+  b3 += `  if(last){ bn.textContent = 'Entregar ✓'; bn.onclick = ()=> confirmDeliverCustom_${d.fnName}(); }\n`;
+  b3 += `  else { bn.textContent = 'Siguiente →'; bn.onclick = ()=> navigateCustom_${d.fnName}(1); }\n`;
+  b3 += `  curIdx = idx;\n`;
+  b3 += `}\n\n`;
+
+  b3 += `function pickOptCustom_${d.fnName}(q, l, btn){\n`;
+  b3 += `  btn.parentElement.querySelectorAll('.opt').forEach(b=>b.classList.remove('sel'));\n`;
+  b3 += `  btn.classList.add('sel');\n`;
+  b3 += `  answers[q] = l;\n`;
+  b3 += `  clearTimeout(window._dbTimer_${d.fnName});\n`;
+  b3 += `  window._dbTimer_${d.fnName} = setTimeout(()=>saveNowCustom_${d.fnName}(), 700);\n`;
+  b3 += `  updateGridCustom_${d.fnName}();\n`;
+  b3 += `  updateProgCustom_${d.fnName}();\n`;
+  b3 += `}\n\n`;
+
+  b3 += `function navigateCustom_${d.fnName}(d){ let n=curIdx+d; if(n<0||n>=${d.varName}.length)return; renderCustom_${d.fnName}(n); document.getElementById('q-panel').scrollTop=0; document.getElementById('psg-panel').scrollTop=0; }\n`;
+  b3 += `function goToCustom_${d.fnName}(i){ renderCustom_${d.fnName}(i); document.getElementById('q-panel').scrollTop=0; document.getElementById('psg-panel').scrollTop=0; }\n\n`;
+
+  b3 += `function updateGridCustom_${d.fnName}(){\n`;
+  b3 += `  ${d.varName}.forEach((q,i)=>{\n`;
+  b3 += `    const b = document.getElementById('qdc_${d.fnName}_'+q.q);\n`;
+  b3 += `    if(!b) return;\n`;
+  b3 += `    b.className = 'qdot';\n`;
+  b3 += `    if(answers[q.q]&&answers[q.q]!=='') b.classList.add('ans');\n`;
+  b3 += `    if(i===curIdx) b.classList.add('cur');\n`;
+  b3 += `  });\n`;
+  b3 += `}\n\n`;
+
+  b3 += `function updateProgCustom_${d.fnName}(){\n`;
+  b3 += `  const done = Object.values(answers).filter(v=>v&&v!=='').length;\n`;
+  b3 += `  document.getElementById('prog-fill').style.width = (done/${d.varName}.length*100)+'%';\n`;
+  b3 += `}\n\n`;
+
+  // Storage
+  b3 += `function sKeyCustom_${d.fnName}(){ return 'gva_custom_${d.fnName}_'+(currentUserKey||'anon'); }\n`;
+  b3 += `function saveNowCustom_${d.fnName}(){\n`;
+  b3 += `  const data = { currentUser, answers, elapsed: startTime ? Math.floor((Date.now()-startTime)/1000):0, ts:Date.now() };\n`;
+  b3 += `  try{ localStorage.setItem(sKeyCustom_${d.fnName}(), JSON.stringify(data)); flashSave(); }catch(e){}\n`;
+  b3 += `}\n`;
+  b3 += `function loadSavedCustom_${d.fnName}(){\n`;
+  b3 += `  try{ const r=localStorage.getItem(sKeyCustom_${d.fnName}()); if(!r)return null; const d=JSON.parse(r); if(d.answers){answers=d.answers;return d.elapsed||0;} }catch(e){} return null;\n`;
+  b3 += `}\n\n`;
+
+  // Deliver
+  b3 += `function confirmDeliverCustom_${d.fnName}(){\n`;
+  b3 += `  const left = ${d.varName}.length - Object.values(answers).filter(v=>v&&v!=='').length;\n`;
+  b3 += `  if(left>0 && !confirm('Tienes '+left+' pregunta(s) sin responder. ¿Seguro que quieres entregar?')) return;\n`;
+  b3 += `  doSubmitCustom_${d.fnName}();\n`;
+  b3 += `}\n\n`;
+
+  b3 += `function doSubmitCustom_${d.fnName}(){\n`;
+  b3 += `  saveNowCustom_${d.fnName}();\n`;
+  b3 += `  clearInterval(timerInt); clearInterval(autoInt);\n`;
+  b3 += `  const el = Math.floor((Date.now()-startTime)/1000);\n`;
+  b3 += `  const hh=Math.floor(el/3600),mm=Math.floor((el%3600)/60),ss=el%60;\n`;
+  b3 += `  const timeStr = hh>0 ? hh+'h '+mm+'m '+ss+'s' : mm+'m '+ss+'s';\n`;
+  b3 += `  const correct = ${d.varName}.filter(q => answers[q.q]===q.correct).length;\n`;
+  b3 += `  const done = Object.values(answers).filter(v=>v&&v!=='').length;\n`;
+  b3 += `  const pct = Math.round((correct/${d.varName}.length)*100);\n`;
+  b3 += `  document.getElementById('rs-name').textContent = 'Alumno/a: '+(currentUser||'Desconocido');\n`;
+  b3 += `  document.getElementById('rs-ans').textContent = done;\n`;
+  b3 += `  document.getElementById('rs-correct').textContent = correct;\n`;
+  b3 += `  document.getElementById('rs-time').textContent = timeStr;\n`;
+  b3 += `  document.getElementById('rs-score-label').textContent = 'Nota: '+pct+'% ('+correct+' de '+${d.varName}.length+' correctas)';\n`;
+  b3 += `  setTimeout(()=>{ document.getElementById('rs-bar').style.width = pct+'%'; }, 100);\n`;
+  b3 += `  document.getElementById('result-screen').classList.add('visible');\n`;
+  b3 += `  document.getElementById('rs-sending').style.display = 'none';\n`;
+  b3 += `  document.getElementById('rs-done').style.display = 'block';\n`;
+  b3 += `  try{ localStorage.removeItem(sKeyCustom_${d.fnName}()); }catch(e){}\n`;
+  b3 += `  // Generar informe de corrección\n`;
+  b3 += `  const date = new Date().toLocaleDateString('es-ES');\n`;
+  b3 += `  const reportHTML = buildReportHTMLCustom_${d.fnName}(currentUser||'Desconocido', date, timeStr, done, correct, pct);\n`;
+  b3 += `  const blob = new Blob([reportHTML],{type:'text/html;charset=utf-8'});\n`;
+  b3 += `  const url = URL.createObjectURL(blob);\n`;
+  b3 += `  const a = document.createElement('a');\n`;
+  b3 += `  a.href = url;\n`;
+  b3 += `  const safeName = (currentUser||'alumno').replace(/\\s+/g,'_');\n`;
+  b3 += `  a.download = 'informe_${d.fnName}_'+safeName+'_'+date.replace(/\\//g,'-')+'.html';\n`;
+  b3 += `  document.body.appendChild(a); a.click();\n`;
+  b3 += `  setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); },1000);\n`;
+  b3 += `}\n\n`;
+
+  // Report builder
+  b3 += `function buildReportHTMLCustom_${d.fnName}(name, date, timeUsed, answered, correct, pct){\n`;
+  b3 += `  const opts = ['A','B','C','D'];\n`;
+  b3 += `  let rows = '';\n`;
+  b3 += `  ${d.varName}.forEach(q => {\n`;
+  b3 += `    const userAns = answers[q.q]||null;\n`;
+  b3 += `    const isCorrect = userAns === q.correct;\n`;
+  b3 += `    const rowBg = !userAns ? '#13192e' : isCorrect ? '#0a2018' : '#200a0a';\n`;
+  b3 += `    const statusIcon = !userAns ? '⬜' : isCorrect ? '✅' : '❌';\n`;
+  b3 += `    let optsHTML = '';\n`;
+  b3 += `    opts.forEach((l,i) => {\n`;
+  b3 += `      if(i >= q.opts.length) return;\n`;
+  b3 += `      const isUserChoice = userAns === l;\n`;
+  b3 += `      const isRight = q.correct === l;\n`;
+  b3 += `      let style = 'padding:5px 10px;border-radius:7px;margin-bottom:4px;font-size:12px;display:flex;align-items:flex-start;gap:8px;';\n`;
+  b3 += `      if(isRight && !isCorrect) style += 'background:rgba(78,205,196,.18);border:1px solid rgba(78,205,196,.5);color:#4ecdc4;';\n`;
+  b3 += `      else if(isUserChoice && !isCorrect) style += 'background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.35);color:#ff6b6b;text-decoration:line-through;';\n`;
+  b3 += `      else if(isCorrect && isUserChoice) style += 'background:rgba(78,205,196,.18);border:1px solid rgba(78,205,196,.5);color:#4ecdc4;';\n`;
+  b3 += `      else style += 'background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);color:#6a6a8a;';\n`;
+  b3 += `      const label = (isRight && !isCorrect) ? '<span style=\"font-family:monospace;font-weight:700;\">'+l+'</span><span>'+q.opts[i]+' ← <strong>Respuesta correcta</strong></span>' : '<span style=\"font-family:monospace;font-weight:700;\">'+l+'</span><span>'+q.opts[i]+'</span>';\n`;
+  b3 += `      optsHTML += '<div style=\"'+style+'\">' + label + '</div>';\n`;
+  b3 += `    });\n`;
+  b3 += `    rows += '<tr style=\"background:'+rowBg+';\"><td style=\"padding:14px 16px;font-size:13px;color:#e8c547;font-family:monospace;font-weight:700;border-bottom:1px solid #1e2235;width:42px;vertical-align:top;\">'+statusIcon+'<br>P'+q.q+'</td><td style=\"padding:14px 16px;border-bottom:1px solid #1e2235;vertical-align:top;\"><div style=\"font-size:13px;color:#d0d0e8;line-height:1.6;margin-bottom:10px;\">'+q.stem+'</div><div>'+optsHTML+'</div>'+((!userAns)?'<div style=\"font-size:11px;color:#555;font-style:italic;margin-top:6px;\">Sin respuesta</div>':'')+'</td></tr>';\n`;
+  b3 += `  });\n`;
+  b3 += `  return \`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Informe · \${name} · \${date}</title><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"><style>body{margin:0;padding:28px 16px;background:#0f0e17;font-family:'DM Sans',Arial,sans-serif;color:#fffffe;}.wrap{max-width:900px;margin:0 auto;}table{width:100%;border-collapse:collapse;}@media print{body{background:#fff;color:#000;}td{background:#fff!important;}td *{color:#000!important;}}</style></head><body><div class="wrap"><div style="text-align:right;margin-bottom:16px;"><button onclick="window.print()" style="background:#e8c547;color:#0f0e17;border:none;border-radius:9px;padding:9px 20px;font-size:14px;font-weight:700;cursor:pointer;">🖨 Imprimir / Guardar PDF</button></div><table style="border-radius:14px;overflow:hidden;"><tr><td colspan="2" style="background:linear-gradient(135deg,#1a1a2e,#16213e);padding:26px 26px 18px;border-bottom:3px solid #e8c547;"><div style="font-size:11px;letter-spacing:3px;color:#e8c547;text-transform:uppercase;margin-bottom:5px;font-family:'DM Mono',monospace;">Oposiciones GVA</div><div style="font-size:28px;font-weight:900;color:#fffffe;margin-bottom:3px;">Informe — ${d.title}</div><div style="font-size:13px;color:#a7a9be;">${d.tema||d.rawId}</div></td></tr><tr><td colspan="2" style="background:#16213e;padding:16px 26px;"><table style="width:100%;border-collapse:collapse;"><tr><td style="font-size:14px;color:#a7a9be;padding:3px 0;">👤 <strong style="color:#fffffe;">\${name}</strong></td><td style="font-size:14px;color:#a7a9be;text-align:center;padding:3px 0;">📅 \${date}</td><td style="font-size:14px;color:#a7a9be;text-align:right;padding:3px 0;">⏱ \${timeUsed}</td></tr><tr><td colspan="3" style="padding-top:12px;"><div style="background:#0f0e17;border-radius:6px;height:8px;overflow:hidden;"><div style="background:linear-gradient(90deg,#e8c547,#4ecdc4);height:100%;width:\${pct}%;"></div></div><div style="font-size:12px;color:#a7a9be;margin-top:6px;">\${correct} de ${d.questions.length} correctas · \${answered} respondidas · \${pct}%</div></td></tr></table></td></tr>\${rows}<tr><td colspan="2" style="background:#1a1a2e;padding:14px 26px;text-align:center;"><p style="font-size:11px;color:#555;margin:0;">GVA Oposiciones · \${date}</p></td></tr></table></div></body></html>\`;\n`;
+  b3 += `}\n\n`;
+
+  // Register keyboard navigation
+  b3 += `// Integrar navegación con teclado para el simulacro personalizado\n`;
+  b3 += `(function(){\n`;
+  b3 += `  const _origKD = document.onkeydown;\n`;
+  b3 += `  document.addEventListener('keydown', function(e){\n`;
+  b3 += `    if(window._examCustomMode !== '${d.fnName}') return;\n`;
+  b3 += `    if(document.getElementById('app').style.display === 'flex'){\n`;
+  b3 += `      if(e.key==='ArrowRight') navigateCustom_${d.fnName}(1);\n`;
+  b3 += `      if(e.key==='ArrowLeft')  navigateCustom_${d.fnName}(-1);\n`;
+  b3 += `      if(['A','B','C','D'].includes(e.key.toUpperCase())){\n`;
+  b3 += `        const btn = document.querySelector('.opt[onclick*=\"\\''+e.key.toUpperCase()+'\\'\"]:not([class*=\"disabled\"])');\n`;
+  b3 += `        if(btn) btn.click();\n`;
+  b3 += `      }\n`;
+  b3 += `    }\n`;
+  b3 += `  });\n`;
+  b3 += `})();\n`;
+
+  document.getElementById('code-1').textContent = b1;
+  document.getElementById('code-2').textContent = b2;
+  document.getElementById('code-3').textContent = b3;
+
+  // ── Guardar datos en localStorage para envío automático a la plataforma ──
+  try {
+    const payload = {
+      id: d.id, rawId: d.rawId, title: d.title, desc: d.desc,
+      tema: d.tema, icon: d.icon, unlock: d.unlock,
+      varName: d.varName, passVar: d.passVar, fnName: d.fnName,
+      questions: d.questions, passages: d.passages
+    };
+    const existing = JSON.parse(localStorage.getItem('gva_pending_simulacros') || '[]');
+    // Reemplazar si ya existe el mismo fnName, si no, añadir
+    const idx = existing.findIndex(s => s.fnName === payload.fnName);
+    if(idx >= 0) existing[idx] = payload; else existing.push(payload);
+    localStorage.setItem('gva_pending_simulacros', JSON.stringify(existing));
+  } catch(e) { /* localStorage no disponible */ }
+}
+
+// ─────────────────────────────────────────────
+//  UTILS
+// ─────────────────────────────────────────────
+function copyCode(id){
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(()=>{
+    showToast('✅','Código copiado al portapapeles');
+  }).catch(()=>{
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position='fixed';ta.style.top='-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('✅','Código copiado al portapapeles');
+  });
+}
+
+function downloadAllCode(){
+  const d = collectData();
+  const b1 = document.getElementById('code-1').textContent;
+  const b2 = document.getElementById('code-2').textContent;
+  const b3 = document.getElementById('code-3').textContent;
+
+  const full = [
+    '══════════════════════════════════════════════════════════════',
+    ' SIMULACRO ' + d.rawId + ' — ' + d.title,
+    ' Generado: ' + new Date().toLocaleString('es-ES'),
+    ' Instrucciones: pega cada bloque en gva_platform_v3.html',
+    '══════════════════════════════════════════════════════════════\n',
+    '────── BLOQUE 1: Datos (preguntas + passages) ──────\n',
+    b1,
+    '\n\n────── BLOQUE 2: Tarjeta HTML del Dashboard ──────\n',
+    b2,
+    '\n\n────── BLOQUE 3: Funciones JavaScript ──────\n',
+    b3
+  ].join('\n');
+
+  const blob = new Blob([full],{type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `simulacro_${d.fnName}_codigo.txt`;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+  showToast('⬇️','Archivo descargado');
+}
+
+function sendToPlatform(){
+  // Asegurarse de que el código ya está generado (y por tanto guardado en localStorage)
+  const code1 = document.getElementById('code-1').textContent;
+  if(!code1){ showToast('⚠️','Genera el código primero (paso 4)'); return; }
+  showToast('🚀','Enviando a la plataforma…');
+  setTimeout(()=>{ window.location.href = 'gva_platform_v3.html'; }, 600);
+}
+
+function resetAll(){
+  if(!confirm('¿Seguro que quieres empezar un nuevo simulacro? Se borrarán todos los datos actuales.')) return;
+  document.querySelectorAll('input[type=text],input[type=number],textarea').forEach(el=>{ el.value=''; });
+  document.getElementById('questions-list').innerHTML = '';
+  document.getElementById('passages-list').innerHTML = '';
+  document.getElementById('preview-container').innerHTML = '';
+  document.getElementById('code-1').textContent = '';
+  document.getElementById('code-2').textContent = '';
+  document.getElementById('code-3').textContent = '';
+  qCount = 0;
+  pCount = 0;
+  goStep(1);
+  showToast('✨','Listo para crear un nuevo simulacro');
+}
+
+// ─── INIT: Add first empty question ───
+addQuestion();
+</script>
+</body>
+</html>
